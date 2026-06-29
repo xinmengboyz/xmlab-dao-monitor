@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>XMLAB DAO Monitor — Never Miss a Governance Vote</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-D22WH87Z4C"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-D22WH87Z4C');
+</script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
@@ -527,7 +535,7 @@
       <li><a href="#pricing" data-en="Pricing" data-zh="定价">Pricing</a></li>
     </ul>
     <div class="nav-right">
-      <button class="icon-btn lang-btn" id="langToggle" title="Switch language">EN</button>
+      <button class="icon-btn lang-btn" id="langToggle" title="Switch language">ZH</button>
       <button class="icon-btn" id="themeToggle" title="Toggle theme">🌙</button>
       <a href="#subscribe" class="nav-cta" data-en="Subscribe" data-zh="立即订阅">Subscribe</a>
     </div>
@@ -785,7 +793,7 @@
 
   // Language toggle — default ZH
   const langBtn = document.getElementById('langToggle');
-  let currentLang = 'zh';
+  let currentLang = 'en';
 
   function applyLang(lang) {
     document.querySelectorAll('[data-en]').forEach(el => {
@@ -796,11 +804,11 @@
     currentLang = lang;
   }
 
-  // Apply Chinese on load
-  applyLang('zh');
+  // Apply English on load
+  applyLang('en');
 
   langBtn.addEventListener('click', () => {
-    applyLang(currentLang === 'zh' ? 'en' : 'zh');
+    applyLang(currentLang === 'en' ? 'zh' : 'en');
   });
 </script>
 </body>
