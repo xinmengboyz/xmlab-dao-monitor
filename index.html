@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XMLAB DAO Monitor — Never Miss a Governance Vote</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root[data-theme="dark"] {
+    --bg: #080808;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222222;
+    --silver: #c8c8c8;
+    --silver-dim: #666666;
+    --white: #f0f0f0;
+    --accent: #4fc3f7;
+    --accent-dim: rgba(79,195,247,0.12);
+    --usdt: #26A17B;
+    --grid-color: rgba(79,195,247,0.03);
+  }
+
+  :root[data-theme="light"] {
+    --bg: #f5f5f5;
+    --surface: #ffffff;
+    --surface2: #f0f0f0;
+    --border: #e0e0e0;
+    --silver: #333333;
+    --silver-dim: #888888;
+    --white: #111111;
+    --accent: #0288d1;
+    --accent-dim: rgba(2,136,209,0.08);
+    --usdt: #1a7a5e;
+    --grid-color: rgba(2,136,209,0.04);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--silver);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,8,8,0.85);
+    backdrop-filter: blur(12px);
+    transition: background 0.3s;
+  }
+
+  [data-theme="light"] nav {
+    background: rgba(245,245,245,0.9);
+  }
+
+  .nav-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.15em;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 24px;
+    list-style: none;
+    margin-right: 16px;
+  }
+
+  .nav-links a {
+    font-size: 13px;
+    color: var(--silver-dim);
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--white); }
+
+  /* Toggle buttons */
+  .icon-btn {
+    width: 34px; height: 34px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--silver-dim);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .icon-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .lang-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    width: auto;
+    padding: 0 10px;
+  }
+
+  .nav-cta {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bg) !important;
+    background: var(--accent);
+    padding: 8px 16px;
+    border-radius: 4px;
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+  }
+
+  .nav-cta:hover { opacity: 0.85; }
+
+  /* HERO */
+  .hero {
+    padding: 160px 0 100px;
+    text-align: center;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    border: 1px solid rgba(79,195,247,0.3);
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 32px;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .hero h1 {
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 em { font-style: normal; color: var(--accent); }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--silver-dim);
+    max-width: 560px;
+    margin: 0 auto 48px;
+    line-height: 1.7;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    padding: 14px 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity 0.2s, transform 0.2s;
+    display: inline-block;
+  }
+
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .btn-secondary {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--silver);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 14px 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+    display: inline-block;
+  }
+
+  .btn-secondary:hover { border-color: var(--silver-dim); color: var(--white); }
+
+  /* SECTIONS */
+  .section { padding: 80px 0; }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+
+  .section-sub {
+    color: var(--silver-dim);
+    margin-bottom: 48px;
+    font-size: 15px;
+  }
+
+  /* FEED */
+  .feed-grid {
+    display: grid;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .feed-item {
+    background: var(--surface);
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: center;
+    transition: background 0.15s;
+  }
+
+  .feed-item:hover { background: var(--surface2); }
+
+  .dao-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .feed-dao {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--silver-dim);
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .feed-title { font-size: 14px; color: var(--white); font-weight: 500; line-height: 1.4; }
+  .feed-meta { font-size: 12px; color: var(--silver-dim); margin-top: 4px; }
+
+  .feed-status { text-align: right; flex-shrink: 0; }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 100px;
+    display: inline-block;
+  }
+
+  .badge-active { background: rgba(79,195,247,0.12); color: var(--accent); border: 1px solid rgba(79,195,247,0.3); }
+  .badge-pending { background: rgba(255,200,50,0.08); color: #ffc832; border: 1px solid rgba(255,200,50,0.2); }
+  .badge-closed { background: rgba(100,100,100,0.1); color: var(--silver-dim); border: 1px solid var(--border); }
+  .feed-time { font-size: 11px; color: var(--silver-dim); margin-top: 4px; font-family: 'Space Mono', monospace; }
+
+  /* DAO GRID */
+  .dao-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .dao-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .dao-card:hover { border-color: rgba(79,195,247,0.3); background: var(--surface2); }
+  .dao-card .dao-avatar { width: 32px; height: 32px; font-size: 10px; }
+  .dao-name { font-size: 14px; font-weight: 600; color: var(--white); }
+  .dao-token { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--silver-dim); }
+
+  /* STEPS */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .step { background: var(--surface); padding: 32px 28px; }
+  .step-num { font-family: 'Space Mono', monospace; font-size: 48px; font-weight: 700; color: var(--border); line-height: 1; margin-bottom: 20px; }
+  .step-title { font-size: 16px; font-weight: 600; color: var(--white); margin-bottom: 8px; }
+  .step-desc { font-size: 14px; color: var(--silver-dim); line-height: 1.6; }
+
+  /* PRICING */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .plan-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    position: relative;
+  }
+
+  .plan-card.featured {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, var(--surface) 0%, var(--accent-dim) 100%);
+  }
+
+  .plan-badge {
+    position: absolute;
+    top: -1px; right: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    background: var(--accent);
+    color: var(--bg);
+    padding: 4px 12px;
+    border-radius: 0 0 6px 6px;
+    font-weight: 700;
+  }
+
+  .plan-name { font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: var(--silver-dim); margin-bottom: 16px; }
+  .plan-price { font-size: 40px; font-weight: 700; color: var(--white); line-height: 1; margin-bottom: 4px; }
+  .plan-price span { font-size: 16px; color: var(--silver-dim); font-weight: 400; }
+
+  .plan-currency {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--usdt);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .plan-currency::before { content: '◈'; }
+
+  .plan-features { list-style: none; margin-bottom: 28px; }
+
+  .plan-features li {
+    font-size: 14px;
+    color: var(--silver);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .plan-features li::before { content: '→'; font-family: 'Space Mono', monospace; color: var(--accent); font-size: 12px; flex-shrink: 0; }
+
+  /* PAYMENT */
+  .payment-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 40px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .payment-step { display: flex; gap: 20px; margin-bottom: 28px; }
+  .payment-step:last-child { margin-bottom: 0; }
+  .payment-step-num { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--accent); flex-shrink: 0; padding-top: 2px; }
+  .payment-step-content h4 { font-size: 15px; font-weight: 600; color: var(--white); margin-bottom: 6px; }
+  .payment-step-content p { font-size: 14px; color: var(--silver-dim); line-height: 1.6; }
+
+  .wallet-address {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 14px;
+    color: var(--accent);
+    margin-top: 10px;
+    word-break: break-all;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    display: block;
+  }
+
+  .wallet-address:hover { border-color: var(--accent); }
+
+  .divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+  /* FOOTER */
+  footer { border-top: 1px solid var(--border); padding: 40px 0; margin-top: 80px; }
+
+  .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .footer-copy { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--silver-dim); }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a { font-size: 13px; color: var(--silver-dim); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--white); }
+
+  /* i18n hidden */
+  [data-en], [data-zh] {}
+
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .hero { padding: 120px 0 60px; }
+    .feed-item { grid-template-columns: auto 1fr; }
+    .feed-status { display: none; }
+    .payment-box { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">XM<span>LAB</span> · DAO MONITOR</a>
+    <ul class="nav-links">
+      <li><a href="#daos" data-en="DAOs" data-zh="DAO列表">DAOs</a></li>
+      <li><a href="#how" data-en="How it works" data-zh="使用方式">How it works</a></li>
+      <li><a href="#pricing" data-en="Pricing" data-zh="定价">Pricing</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="icon-btn lang-btn" id="langToggle" title="Switch language">EN</button>
+      <button class="icon-btn" id="themeToggle" title="Toggle theme">🌙</button>
+      <a href="#subscribe" class="nav-cta" data-en="Subscribe" data-zh="立即订阅">Subscribe</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">
+      <span data-en="LIVE GOVERNANCE MONITORING" data-zh="实时治理监控">LIVE GOVERNANCE MONITORING</span>
+    </div>
+    <h1>
+      <span data-en="Never miss a<br><em>DAO governance vote</em>" data-zh="再也不错过<br><em>DAO 治理投票</em>">Never miss a<br><em>DAO governance vote</em></span>
+    </h1>
+    <p class="hero-sub" data-en="Real-time Telegram alerts for Uniswap, Aave, MakerDAO and 7 more top DAOs. Set up in 2 minutes." data-zh="实时 Telegram 通知，覆盖 Uniswap、Aave、MakerDAO 等 10 个顶级 DAO。2 分钟完成配置。">
+      实时 Telegram 通知，覆盖 Uniswap、Aave、MakerDAO 等 10 个顶级 DAO。2 分钟完成配置。
+    </p>
+    <div class="hero-actions">
+      <a href="#subscribe" class="btn-primary" data-en="Subscribe Now" data-zh="立即订阅">Subscribe Now</a>
+      <a href="#daos" class="btn-secondary" data-en="View Monitored DAOs" data-zh="查看监控 DAO">View Monitored DAOs</a>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE FEED -->
+<section class="section">
+  <div class="container">
+    <div class="section-label" data-en="Live Activity" data-zh="实时动态">Live Activity</div>
+    <h2 class="section-title" data-en="What you'd be notified about" data-zh="你将收到的通知类型">What you'd be notified about</h2>
+    <p class="section-sub" data-en="Sample proposals from the past 7 days across monitored DAOs." data-zh="过去 7 天各 DAO 的真实提案样本。">Sample proposals from the past 7 days across monitored DAOs.</p>
+
+    <div class="feed-grid">
+      <div class="feed-item">
+        <div class="dao-avatar" style="background:rgba(255,0,122,0.12);color:#ff007a;">UNI</div>
+        <div>
+          <div class="feed-dao">UNISWAP DAO</div>
+          <div class="feed-title">Deploy Uniswap v4 to Linea and set fee parameters</div>
+          <div class="feed-meta" data-en="Voting ends in 3 days · 47.2M UNI cast" data-zh="投票剩余 3 天 · 已有 4720 万 UNI 投票">Voting ends in 3 days · 47.2M UNI cast</div>
+        </div>
+        <div class="feed-status">
+          <div class="badge badge-active" data-en="ACTIVE" data-zh="进行中">ACTIVE</div>
+          <div class="feed-time">2h ago</div>
+        </div>
+      </div>
+
+      <div class="feed-item">
+        <div class="dao-avatar" style="background:rgba(178,102,255,0.12);color:#b266ff;">AAVE</div>
+        <div>
+          <div class="feed-dao">AAVE DAO</div>
+          <div class="feed-title">Add wstETH as collateral on Aave v3 Base market</div>
+          <div class="feed-meta" data-en="Voting ends in 1 day · 3.8M AAVE cast" data-zh="投票剩余 1 天 · 已有 380 万 AAVE 投票">Voting ends in 1 day · 3.8M AAVE cast</div>
+        </div>
+        <div class="feed-status">
+          <div class="badge badge-active" data-en="ACTIVE" data-zh="进行中">ACTIVE</div>
+          <div class="feed-time">5h ago</div>
+        </div>
+      </div>
+
+      <div class="feed-item">
+        <div class="dao-avatar" style="background:rgba(255,165,0,0.12);color:#ffa500;">MKR</div>
+        <div>
+          <div class="feed-dao">MAKERDAO</div>
+          <div class="feed-title">Increase DSR to 8.5% and expand USDS supply cap</div>
+          <div class="feed-meta" data-en="Passed · 124K MKR voted" data-zh="已通过 · 12.4 万 MKR 参与投票">Passed · 124K MKR voted</div>
+        </div>
+        <div class="feed-status">
+          <div class="badge badge-closed" data-en="PASSED" data-zh="已通过">PASSED</div>
+          <div class="feed-time">1d ago</div>
+        </div>
+      </div>
+
+      <div class="feed-item">
+        <div class="dao-avatar" style="background:rgba(255,4,32,0.12);color:#ff0420;">OP</div>
+        <div>
+          <div class="feed-dao">OPTIMISM COLLECTIVE</div>
+          <div class="feed-title">Season 7 governance calendar and delegate incentives</div>
+          <div class="feed-meta" data-en="Voting starts in 6 hours" data-zh="投票将于 6 小时后开始">Voting starts in 6 hours</div>
+        </div>
+        <div class="feed-status">
+          <div class="badge badge-pending" data-en="UPCOMING" data-zh="即将开始">UPCOMING</div>
+          <div class="feed-time">12h ago</div>
+        </div>
+      </div>
+
+      <div class="feed-item">
+        <div class="dao-avatar" style="background:rgba(79,195,247,0.12);color:#4fc3f7;">ARB</div>
+        <div>
+          <div class="feed-dao">ARBITRUM FOUNDATION</div>
+          <div class="feed-title">AIP-5: Allocate 75M ARB to Long-Term Incentive Pilot</div>
+          <div class="feed-meta" data-en="Passed with 89% approval" data-zh="以 89% 赞成票通过">Passed with 89% approval</div>
+        </div>
+        <div class="feed-status">
+          <div class="badge badge-closed" data-en="PASSED" data-zh="已通过">PASSED</div>
+          <div class="feed-time">2d ago</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DAOs -->
+<section class="section" id="daos">
+  <div class="container">
+    <div class="section-label" data-en="Coverage" data-zh="覆盖范围">Coverage</div>
+    <h2 class="section-title" data-en="10 DAOs monitored 24/7" data-zh="全天候监控 10 个 DAO">10 DAOs monitored 24/7</h2>
+    <p class="section-sub" data-en="All proposals on Snapshot — the moment they go live, you get a Telegram message." data-zh="覆盖 Snapshot 上所有提案，第一时间推送 Telegram 通知。">All proposals on Snapshot — the moment they go live, you get a Telegram message.</p>
+
+    <div class="dao-grid">
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(255,0,122,0.12);color:#ff007a;">UNI</div><div><div class="dao-name">Uniswap</div><div class="dao-token">uniswap.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(178,102,255,0.12);color:#b266ff;">AAVE</div><div><div class="dao-name">Aave</div><div class="dao-token">aave.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(255,165,0,0.12);color:#ffa500;">MKR</div><div><div class="dao-name">MakerDAO</div><div class="dao-token">makerdao.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(255,4,32,0.12);color:#ff0420;">OP</div><div><div class="dao-name">Optimism</div><div class="dao-token">opcollective.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(79,195,247,0.12);color:#4fc3f7;">ARB</div><div><div class="dao-name">Arbitrum</div><div class="dao-token">arbitrumfoundation.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(0,196,180,0.12);color:#00c4b4;">GTC</div><div><div class="dao-name">Gitcoin</div><div class="dao-token">gitcoindao.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(100,200,255,0.12);color:#64c8ff;">LDO</div><div><div class="dao-name">Lido</div><div class="dao-token">lido-snapshot.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(0,200,100,0.12);color:#00c864;">COMP</div><div><div class="dao-name">Compound</div><div class="dao-token">comp-vote.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(90,130,255,0.12);color:#5a82ff;">ENS</div><div><div class="dao-name">ENS</div><div class="dao-token">ens.eth</div></div></div>
+      <div class="dao-card"><div class="dao-avatar" style="background:rgba(200,50,50,0.12);color:#c83232;">1IN</div><div><div class="dao-name">1inch</div><div class="dao-token">1inch.eth</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-label" data-en="Process" data-zh="流程">Process</div>
+    <h2 class="section-title" data-en="Up and running in 2 minutes" data-zh="2 分钟完成配置">Up and running in 2 minutes</h2>
+    <p class="section-sub" data-en="No app to install. No wallet connection required." data-zh="无需安装 App，无需连接钱包。">No app to install. No wallet connection required.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-title" data-en="Subscribe" data-zh="订阅套餐">Subscribe</div>
+        <div class="step-desc" data-en="Choose a plan and send USDT to our wallet. Takes under a minute." data-zh="选择套餐，发送 USDT 到我们的钱包地址，不到一分钟搞定。">Choose a plan and send USDT to our wallet. Takes under a minute.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-title" data-en="Send your Telegram ID" data-zh="发送 Telegram ID">Send your Telegram ID</div>
+        <div class="step-desc" data-en="Message us your Telegram username and your tx hash for verification." data-zh="将你的 Telegram 用户名和交易哈希发给我们进行验证。">Message us your Telegram username and your tx hash for verification.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-title" data-en="Get alerts" data-zh="接收通知">Get alerts</div>
+        <div class="step-desc" data-en="Within 24h, you'll receive your first proposal notification. Never miss a vote again." data-zh="24 小时内你将收到第一条提案通知，从此不再错过任何投票。">Within 24h, you'll receive your first proposal notification. Never miss a vote again.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <div class="container">
+    <div class="section-label" data-en="Pricing" data-zh="定价">Pricing</div>
+    <h2 class="section-title" data-en="Simple, transparent" data-zh="简单透明">Simple, transparent</h2>
+    <p class="section-sub" data-en="Paid in USDT. Cancel anytime by not renewing." data-zh="USDT 付款，不续费即取消，无任何隐藏收费。">Paid in USDT. Cancel anytime by not renewing.</p>
+
+    <div class="pricing-grid">
+      <div class="plan-card">
+        <div class="plan-name" data-en="STARTER" data-zh="入门包">STARTER</div>
+        <div class="plan-price">2 <span data-en="one-time" data-zh="一次性">one-time</span></div>
+        <div class="plan-currency">USDT · TRC20 or ERC20</div>
+        <ul class="plan-features">
+          <li data-en="10 notifications" data-zh="10 条通知额度">10 notifications</li>
+          <li data-en="All 10 DAOs" data-zh="全部 10 个 DAO">All 10 DAOs</li>
+          <li data-en="Telegram push alerts" data-zh="Telegram 推送通知">Telegram push alerts</li>
+          <li data-en="Perfect for testing" data-zh="适合测试体验">Perfect for testing</li>
+        </ul>
+        <a href="#subscribe" class="btn-secondary" style="width:100%;text-align:center;" data-en="Get Started" data-zh="立即开始">Get Started</a>
+      </div>
+
+      <div class="plan-card featured">
+        <div class="plan-badge" data-en="BEST VALUE" data-zh="最划算">BEST VALUE</div>
+        <div class="plan-name" data-en="PRO MONTHLY" data-zh="月度专业版">PRO MONTHLY</div>
+        <div class="plan-price">12 <span data-en="/mo" data-zh="/月">/mo</span></div>
+        <div class="plan-currency">USDT · TRC20 or ERC20</div>
+        <ul class="plan-features">
+          <li data-en="Unlimited notifications" data-zh="无限通知额度">Unlimited notifications</li>
+          <li data-en="All 10 DAOs monitored" data-zh="全部 10 个 DAO">All 10 DAOs monitored</li>
+          <li data-en="Telegram push alerts" data-zh="Telegram 推送通知">Telegram push alerts</li>
+          <li data-en="Voting deadline reminders" data-zh="投票截止提醒">Voting deadline reminders</li>
+          <li data-en="AI proposal digest" data-zh="AI 提案摘要">AI proposal digest</li>
+          <li data-en="Custom DAO on request" data-zh="可自定义 DAO">Custom DAO on request</li>
+        </ul>
+        <a href="#subscribe" class="btn-primary" style="width:100%;text-align:center;" data-en="Subscribe Now" data-zh="立即订阅">Subscribe Now</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SUBSCRIBE -->
+<section class="section" id="subscribe">
+  <div class="container">
+    <div class="section-label" data-en="Subscribe" data-zh="订阅">Subscribe</div>
+    <h2 class="section-title" style="text-align:center;margin-bottom:12px;" data-en="Start monitoring today" data-zh="今天就开始监控">Start monitoring today</h2>
+    <p class="section-sub" style="text-align:center;margin-bottom:40px;" data-en="Follow these steps to activate your subscription." data-zh="按照以下步骤激活订阅。">Follow these steps to activate your subscription.</p>
+
+    <div class="payment-box">
+      <div class="payment-step">
+        <div class="payment-step-num">01 —</div>
+        <div class="payment-step-content">
+          <h4 data-en="Send USDT to our wallet" data-zh="发送 USDT 到我们的钱包">Send USDT to our wallet</h4>
+          <p data-en="Send 2 USDT (Starter) or 12 USDT (Pro Monthly) to the address below. We accept TRC20 and ERC20." data-zh="发送 2 USDT（入门包）或 12 USDT（月度专业版）到下方地址，支持 TRC20 和 ERC20。">Send 2 USDT (Starter) or 12 USDT (Pro Monthly) to the address below. We accept TRC20 and ERC20.</p>
+          <code class="wallet-address" title="Click to copy" onclick="navigator.clipboard.writeText(this.innerText);this.style.borderColor='var(--accent)'">
+            TVKYn5kmfffFxajiLPng7sffMMLUgCPjmQ
+          </code>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="payment-step">
+        <div class="payment-step-num">02 —</div>
+        <div class="payment-step-content">
+          <h4 data-en="Message us on Telegram" data-zh="在 Telegram 上联系我们">Message us on Telegram</h4>
+          <p data-en="Send your transaction hash + Telegram username to @xinmengboy. We'll verify and activate within 24h." data-zh="将交易哈希和你的 Telegram 用户名发送给 @xinmengboy，我们将在 24 小时内验证并激活。">Send your transaction hash + Telegram username to <strong style="color:var(--accent);">@xinmengboy</strong>. We'll verify and activate within 24h.</p>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="payment-step">
+        <div class="payment-step-num">03 —</div>
+        <div class="payment-step-content">
+          <h4 data-en="You're in" data-zh="订阅成功">You're in</h4>
+          <p data-en="Our bot @xmlabschedulerbot will start sending you governance alerts. Check your Telegram." data-zh="我们的机器人 @xmlabschedulerbot 将开始向你推送治理通知，请查收 Telegram。">Our bot <strong style="color:var(--accent);">@xmlabschedulerbot</strong> will start sending you governance alerts. Check your Telegram.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-copy">© 2026 XMLAB · dao.xmlab.fun</div>
+      <div class="footer-links">
+        <a href="https://xmlab.fun">XMLAB</a>
+        <a href="https://t.me/xinmengboy">Telegram</a>
+        <a href="https://xmlab-dao.pages.dev">DAO Services</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Theme toggle
+  const themeBtn = document.getElementById('themeToggle');
+  const root = document.documentElement;
+
+  themeBtn.addEventListener('click', () => {
+    const isDark = root.getAttribute('data-theme') === 'dark';
+    root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    themeBtn.textContent = isDark ? '☀️' : '🌙';
+  });
+
+  // Language toggle — default ZH
+  const langBtn = document.getElementById('langToggle');
+  let currentLang = 'zh';
+
+  function applyLang(lang) {
+    document.querySelectorAll('[data-en]').forEach(el => {
+      const text = el.getAttribute('data-' + lang);
+      if (text) el.innerHTML = text;
+    });
+    langBtn.textContent = lang === 'zh' ? 'EN' : 'ZH';
+    currentLang = lang;
+  }
+
+  // Apply Chinese on load
+  applyLang('zh');
+
+  langBtn.addEventListener('click', () => {
+    applyLang(currentLang === 'zh' ? 'en' : 'zh');
+  });
+</script>
+</body>
+</html>
